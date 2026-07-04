@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Longevity HUD — L. Smallwood</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080b12; --panel:#0e131d; --panel2:#131a27; --line:#1e2735;
+    --ink:#e8edf5; --dim:#8593a8; --faint:#5a6678;
+    --cyan:#3fd4d4; --cyan-dim:#1c5a5f;
+    --green:#5bd97e; --green-bg:#12271a;
+    --amber:#f0b429; --amber-bg:#2b2110;
+    --coral:#f0663f; --coral-bg:#2b160f;
+    --violet:#9a8cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;line-height:1.6;
+    -webkit-font-smoothing:antialiased;padding:24px 18px 60px}
+  .wrap{max-width:1040px;margin:0 auto}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .disp{font-family:'Space Grotesk',sans-serif}
+
+  header{border:1px solid var(--line);border-radius:14px;background:
+    linear-gradient(180deg,#0e131d,#0a0e16);padding:18px 22px;position:relative;overflow:hidden}
+  header::before{content:"";position:absolute;inset:0;background:
+    repeating-linear-gradient(180deg,transparent 0 3px,rgba(63,212,212,.025) 3px 4px);pointer-events:none}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;position:relative}
+  .badge{width:52px;height:52px;border-radius:12px;border:1px solid var(--cyan-dim);
+    background:#0b1a1c;display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk';font-weight:700;font-size:18px;color:var(--cyan);letter-spacing:1px}
+  .id h1{font-family:'Space Grotesk';font-size:20px;font-weight:500;letter-spacing:.3px}
+  .id p{font-size:12px;color:var(--dim)}
+  .pulse{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--green)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 0 rgba(91,217,126,.5);animation:p 2s infinite}
+  @keyframes p{0%{box-shadow:0 0 0 0 rgba(91,217,126,.45)}70%{box-shadow:0 0 0 8px rgba(91,217,126,0)}100%{box-shadow:0 0 0 0 rgba(91,217,126,0)}}
+
+  nav{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}
+  .tab{font-family:'JetBrains Mono';font-size:12.5px;color:var(--dim);background:var(--panel);
+    border:1px solid var(--line);border-radius:9px;padding:9px 15px;cursor:pointer;
+    transition:.15s;letter-spacing:.3px;display:flex;align-items:center;gap:7px}
+  .tab:hover{color:var(--ink);border-color:#2b3648}
+  .tab.on{color:var(--bg);background:var(--cyan);border-color:var(--cyan);font-weight:500}
+  .tab .n{opacity:.6;font-size:11px}
+  .tab.on .n{opacity:.8}
+
+  section{display:none;animation:fade .25s ease}
+  section.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .eyebrow{font-family:'JetBrains Mono';font-size:11px;color:var(--faint);letter-spacing:1px;
+    text-transform:uppercase;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+  .eyebrow:first-child{margin-top:6px}
+  .eyebrow .cnt{color:var(--dim);text-transform:none;letter-spacing:.3px}
+
+  .grid{display:grid;gap:11px}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+
+  .m{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .m .lab{font-size:12px;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
+  .m .val{font-family:'Space Grotesk';font-size:26px;font-weight:500;margin-top:3px;letter-spacing:.5px}
+  .m .val.sm{font-size:18px}
+  .m .sub{font-family:'JetBrains Mono';font-size:11px;margin-top:2px}
+  .ok{color:var(--green)} .warn{color:var(--amber)} .bad{color:var(--coral)} .cy{color:var(--cyan)}
+  .trend{font-family:'JetBrains Mono';font-size:11px;color:var(--faint);margin-top:4px}
+
+  .meta{font-family:'JetBrains Mono';font-size:10px;color:var(--faint);margin-top:9px;
+    display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:7px;flex-wrap:wrap}
+  .meta .cal{color:var(--dim)}
+  .tag{padding:1px 7px;border-radius:4px;font-size:9.5px;letter-spacing:.3px;white-space:nowrap}
+  .tag.cur{background:var(--green-bg);color:var(--green)}
+  .tag.due{background:var(--amber-bg);color:var(--amber)}
+  .tag.conf{background:#141a24;color:var(--faint);border:1px solid var(--line)}
+  .tag.once{background:#141a24;color:var(--dim)}
+  .flag{font-family:'JetBrains Mono';font-size:9px;padding:2px 7px;border-radius:4px;
+    letter-spacing:.3px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+  .flag.work{background:var(--coral-bg);color:var(--coral);border:1px solid #43241a}
+  .flag.watch{background:var(--amber-bg);color:var(--amber);border:1px solid #43371a}
+  .flag.good{background:var(--green-bg);color:var(--green);border:1px solid #1a3324}
+
+  .mod{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px 18px}
+  .mod h3{font-family:'Space Grotesk';font-size:15px;font-weight:500;margin-bottom:12px;
+    display:flex;align-items:center;gap:8px}
+  .mod h3 .ic{color:var(--cyan)}
+  .mod table{width:100%;border-collapse:collapse;font-size:13px}
+  .mod td{padding:5px 0;vertical-align:top;border-top:1px solid var(--line)}
+  .mod tr:first-child td{border-top:none}
+  .mod td:first-child{color:var(--dim);width:42%}
+  .mod td:last-child{text-align:right;color:var(--ink)}
+
+  .mq{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:13px 16px;display:flex;gap:13px;align-items:flex-start;margin-bottom:9px}
+  .pr{font-family:'JetBrains Mono';font-size:11px;padding:3px 9px;border-radius:6px;
+    white-space:nowrap;letter-spacing:.5px;margin-top:1px}
+  .pr.p1{background:var(--coral-bg);color:var(--coral);border:1px solid #43241a}
+  .pr.p2{background:var(--amber-bg);color:var(--amber);border:1px solid #43371a}
+  .pr.p3{background:#101a2b;color:var(--cyan);border:1px solid #17303a}
+  .mq .body .t{font-size:14px;font-weight:500}
+  .mq .body .d{font-size:12.5px;color:var(--dim);margin-top:2px}
+
+  .th{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px;
+    border-left-width:3px}
+  .th.s-ok{border-left-color:var(--green)} .th.s-w{border-left-color:var(--amber)} .th.s-g{border-left-color:var(--coral)}
+  .th .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+  .th .head h4{font-family:'Space Grotesk';font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px}
+  .st{font-family:'JetBrains Mono';font-size:10px;padding:3px 8px;border-radius:5px;letter-spacing:.5px}
+  .st.ok{background:var(--green-bg);color:var(--green)} .st.w{background:var(--amber-bg);color:var(--amber)} .st.g{background:var(--coral-bg);color:var(--coral)}
+  .th .mk{font-family:'JetBrains Mono';font-size:11.5px;color:var(--dim);margin-bottom:8px;line-height:1.5}
+  .th .info{font-size:12.5px;color:#c4cddb;margin-bottom:8px}
+  .th .lev{font-size:12.5px;border-top:1px solid var(--line);padding-top:8px}
+  .th .lev b{color:var(--cyan);font-weight:500}
+
+  .foot{font-family:'JetBrains Mono';font-size:11px;color:var(--faint);text-align:center;margin-top:20px}
+
+  .alertbar{margin-top:18px;border:1px solid #43241a;border-radius:10px;
+    background:linear-gradient(180deg,#1a1210,#12100e);padding:12px 16px}
+  .alertbar .lbl{font-family:'JetBrains Mono';font-size:10px;color:var(--coral);
+    letter-spacing:1.2px;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+  .alertbar .lbl .dot2{width:7px;height:7px;border-radius:50%;background:var(--coral);
+    box-shadow:0 0 0 0 rgba(240,102,63,.5);animation:p2 1.8s infinite}
+  @keyframes p2{0%{box-shadow:0 0 0 0 rgba(240,102,63,.45)}70%{box-shadow:0 0 0 7px rgba(240,102,63,0)}100%{box-shadow:0 0 0 0 rgba(240,102,63,0)}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:flex;align-items:center;gap:8px;background:#161010;border-radius:8px;
+    padding:7px 12px;font-family:'JetBrains Mono';font-size:12px}
+  .chip .pdot{font-size:9px;padding:2px 6px;border-radius:4px;font-weight:500;letter-spacing:.3px}
+  .chip .pdot.p1{background:var(--coral-bg);color:var(--coral)}
+  .chip .pdot.p2{background:var(--amber-bg);color:var(--amber)}
+  .chip b{color:var(--ink);font-weight:500}
+  .chip .why{color:var(--dim)}
+  .buildtag{text-align:right;margin-top:8px;font-family:'JetBrains Mono';font-size:10px;color:var(--faint)}
+  .legend{font-family:'JetBrains Mono';font-size:10.5px;color:var(--faint);margin:0 0 4px;
+    display:flex;gap:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="hrow">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div class="badge">LS</div>
+        <div class="id">
+          <h1>Operator · L. Smallwood</h1>
+          <p class="mono">Age 40 · SL6 UK · Protocol v11 · Jul 2026</p>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <p class="mono" style="font-size:11px;color:var(--faint)">SYSTEM STATUS</p>
+        <p class="pulse"><span class="dot"></span> Optimizing</p>
+      </div>
+    </div>
+  </header>
+
+  <nav id="nav">
+    <button class="tab on" data-t="metrics"><span class="n">01</span> Headline metrics</button>
+    <button class="tab" data-t="systems"><span class="n">02</span> Active systems</button>
+    <button class="tab" data-t="mission"><span class="n">03</span> Mission queue</button>
+    <button class="tab" data-t="matrix"><span class="n">04</span> Mortality defense</button>
+  </nav>
+
+  <!-- ============ METRICS ============ -->
+  <section id="metrics" class="on">
+    <p class="legend"><span class="tag cur">current</span> in cadence &nbsp; <span class="tag due">due</span> refresh now &nbsp; <span class="tag conf">confirm date</span> not on file &nbsp; <span class="tag once">once</span> no repeat &nbsp;|&nbsp; <span class="flag work">NEEDS WORK</span> off target &nbsp; <span class="flag watch">WATCH</span> trending</p>
+
+    <div class="eyebrow">Top signals <span class="cnt">— highest-impact longevity markers</span></div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">ApoB <span class="flag work">NEEDS WORK</span></div><div class="val sm">0.95</div><div class="trend">1.12 &rarr; 1.04 &rarr; 1.16 &rarr; 0.95 g/L</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">VO2max</div><div class="val">70.1</div><div class="sub ok">ml/kg/min · elite ~98th pct</div>
+        <div class="meta"><span class="cal">CPET · 25 Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Visceral fat (VAT)</div><div class="val sm">222 g</div><div class="sub ok">46.1 cm² · very low</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Bone density</div><div class="val sm">1.183</div><div class="sub ok">g/cm² · Z &minus;0.1 age-normal</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+    </div>
+    <p class="trend" style="margin:2px 0 0">Grip strength and blood pressure are also top-tier signals — grip has a retest scheduled below; BP sits in the cardiac panel.</p>
+
+    <div class="eyebrow">Cardiac · lipids <span class="cnt">— UK units · last draw 23 Jun 2026</span></div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">CAC score</div><div class="val">0</div><div class="sub ok">zero calcium · Agatston</div>
+        <div class="meta"><span class="cal">20 May 2025</span> · 3–5 yr <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">LDL-C <span class="flag work">NEEDS WORK</span></div><div class="val sm">3.45</div><div class="trend">3.96 &rarr; 3.44 &rarr; 3.90 &rarr; 3.45 mmol/L</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">HDL <span class="flag watch">WATCH</span></div><div class="val sm">1.35</div><div class="trend">1.65 &rarr; 1.71 &rarr; 1.42 &rarr; 1.35 mmol/L</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">Triglycerides</div><div class="val sm">1.65</div><div class="trend">2.08 &rarr; 0.76 &rarr; 1.65 mmol/L</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">Total cholesterol</div><div class="val sm">6.19</div><div class="sub warn">mmol/L · moderate-risk band</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">Non-HDL chol.</div><div class="val sm">4.84</div><div class="sub warn">mmol/L · above 3.37 ref</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">Total/HDL ratio</div><div class="val sm">4.59</div><div class="sub cy">of 0&ndash;5 range</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">ApoB/A1 ratio</div><div class="val sm">0.56</div><div class="sub ok">low-risk band (&lt;0.9)</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+    </div>
+
+    <div class="eyebrow">Metabolic · vascular · renal <span class="cnt">— renal panel 23 Jun 2026 · BP quarterly · HbA1c/Vit D biannual</span></div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">Blood pressure</div><div class="val sm">107/71</div><div class="sub ok">optimal</div>
+        <div class="meta"><span class="cal">1 Jul 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">HbA1c</div><div class="val sm">5.5%</div><div class="sub ok">stable</div>
+        <div class="meta"><span class="cal">Oct 2025</span> · biannual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">eGFR <span class="flag watch">WATCH</span></div><div class="val sm">70</div><div class="trend">88 &rarr; 71 &rarr; 70 mL/min/1.73m²</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">Creatinine <span class="flag work">NEEDS WORK</span></div><div class="val sm">113</div><div class="sub bad">&micro;mol/L · above ref (53&ndash;97)</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">Vitamin D</div><div class="val sm">50+</div><div class="sub ok">corrected from 29.3</div>
+        <div class="meta"><span class="cal">Oct 2025</span> · biannual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Sodium</div><div class="val sm">141</div><div class="sub ok">mmol/L · normal</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+      <div class="m"><div class="lab">Urea</div><div class="val sm">6.6</div><div class="sub ok">mmol/L · normal</div>
+        <div class="meta"><span class="cal">23 Jun 2026</span> · quarterly <span class="tag cur">current</span></div></div>
+    </div>
+
+    <div class="eyebrow">Restore watch</div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">Omega-3 index <span class="flag watch">WATCH</span></div><div class="val sm">4.1%</div><div class="trend warn">7.4% &rarr; 4.1% · rebuilding</div>
+        <div class="meta"><span class="cal">Oct 2025</span> · quarterly <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Grip strength</div><div class="val sm">Retest</div><div class="sub cy">new test soon</div>
+        <div class="meta"><span class="cal">Jul 2026</span> · annual <span class="tag due">scheduled</span></div></div>
+    </div>
+
+    <div class="eyebrow">Cancer screening</div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">Galleri (MCED)</div><div class="val sm">Negative</div><div class="sub ok">no signal detected</div>
+        <div class="meta"><span class="cal">18 Jul 2025</span> · 3–5 yr <span class="tag cur">current</span></div></div>
+    </div>
+
+    <div class="eyebrow">Genetic markers <span class="cnt">— fixed, no routine retest</span></div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">Lp(a)</div><div class="val sm">&lt;5.44</div><div class="sub ok">low genetic risk</div>
+        <div class="meta"><span class="cal">Jun 2026</span> · fixed <span class="tag once">once</span></div></div>
+    </div>
+
+    <div class="eyebrow">Body composition <span class="cnt">— DEXA 18 Jul 2025 · Hologic Horizon Wi</span></div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">Total body fat</div><div class="val">9.99%</div><div class="sub ok">AM pct 1 · very lean</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Fat mass</div><div class="val sm">7.9 kg</div><div class="sub cy">17.5 lb</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Lean + BMC</div><div class="val sm">71.4 kg</div><div class="sub cy">157 lb</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">ALMI <span class="mono ok">append.</span></div><div class="val sm">10.1</div><div class="sub ok">kg/m² · 76th AM pct</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Android / Gynoid</div><div class="val sm">0.72</div><div class="sub ok">favourable distribution</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+    </div>
+
+    <div class="eyebrow">Bone density <span class="cnt">— DEXA 18 Jul 2025</span></div>
+    <div class="grid g4">
+      <div class="m"><div class="lab">Total BMD</div><div class="val sm">1.183</div><div class="sub ok">g/cm²</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Z-score</div><div class="val sm">&minus;0.1</div><div class="sub ok">age-normal</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Lumbar spine</div><div class="val sm">1.097</div><div class="sub cy">g/cm²</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+      <div class="m"><div class="lab">Pelvis BMD</div><div class="val sm">1.163</div><div class="sub cy">g/cm² · load-bearing</div>
+        <div class="meta"><span class="cal">Jul 2025</span> · annual <span class="tag due">due</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============ SYSTEMS ============ -->
+  <section id="systems">
+    <div class="eyebrow">Five active modules</div>
+    <div class="grid g2">
+      <div class="mod">
+        <h3><span class="ic">&#11042;</span> Training</h3>
+        <table>
+          <tr><td>Resistance</td><td>3&times;/wk · full body · progressive overload · focus: delts, back</td></tr>
+          <tr><td>Cardio: Bike VO2</td><td>1&times;/wk · 12&times;30s on/30s off intervals</td></tr>
+          <tr><td>Cardio: BJJ</td><td>2&times;/wk</td></tr>
+          <tr><td>Cardio: Steps</td><td>10k/day target</td></tr>
+          <tr><td>Balance &amp; mobility</td><td>open &mdash; no protocol yet</td></tr>
+          <tr><td>Injury focus: Back</td><td>McGill Big 3 · desk ergo</td></tr>
+        </table>
+      </div>
+      <div class="mod">
+        <h3><span class="ic">&#11042;</span> Fuel</h3>
+        <table>
+          <tr><td>AM</td><td>Power oats · seeds · berries · nuts</td></tr>
+          <tr><td>Midday</td><td>Salad bowl build</td></tr>
+          <tr><td>Pre-workout</td><td>Whey · creatine · beetroot · water</td></tr>
+          <tr><td>Fibre focus</td><td>Psyllium husk · flax · chia · nutritional yeast · lentils</td></tr>
+          <tr><td>Limit / avoid</td><td>Red meat · cheese · other sat-fat sources (butter, cream, fatty cuts) · processed food</td></tr>
+          <tr><td>Plant diversity</td><td>30+ species / week</td></tr>
+          <tr><td>Protein</td><td>130&ndash;180g · moderating for eGFR</td></tr>
+          <tr><td>Excluded</td><td>No seafood</td></tr>
+        </table>
+      </div>
+      <div class="mod">
+        <h3><span class="ic">&#11042;</span> Supplement stack</h3>
+        <table>
+          <tr><td>AM &times;10</td><td>Berberine · Bergamot · Omega-3 · Creatine 5g · electrolytes · D+K · GlyNAC · Astaxanthin · Spermidine · Taurine</td></tr>
+          <tr><td>PM (lunch)</td><td>Plant sterols · Psyllium (&rarr;10g)</td></tr>
+          <tr><td>Dinner</td><td>Berberine · dose 2</td></tr>
+          <tr><td>Post-workout</td><td>Whey isolate</td></tr>
+          <tr><td>Discontinued</td><td>Curcumin · collagen (not taking)</td></tr>
+        </table>
+      </div>
+      <div class="mod">
+        <h3><span class="ic">&#11042;</span> Recovery</h3>
+        <table>
+          <tr><td>Thermal</td><td>Sauna Pod 2.0 · regular</td></tr>
+          <tr><td>Mobility</td><td>Morning routine</td></tr>
+        </table>
+      </div>
+      <div class="mod">
+        <h3><span class="ic">&#11042;</span> Sleep</h3>
+        <table>
+          <tr><td>Meal cutoff</td><td>Stop eating 3h before bed</td></tr>
+          <tr><td>Fluids</td><td>Limit 2h before bed</td></tr>
+          <tr><td>Screens</td><td>None 1h before bed</td></tr>
+          <tr><td>Wind-down</td><td>Reading before bed</td></tr>
+          <tr><td>Breathing</td><td>Pre-sleep breathing protocol</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MISSION ============ -->
+  <section id="mission">
+    <div class="eyebrow">Priority queue · P1 &rarr; P2 &rarr; P3</div>
+    <div class="mq"><span class="pr p1">P1</span><div class="body"><div class="t">ApoB &lt;90 &mdash; pharmacological decision</div><div class="d">Lifestyle ceiling reached. Atorvastatin vs rosuvastatin &plusmn; bempedoic acid (Nilemdo); ezetimibe as clean add-on. Cardiologist appt ~2 Jul.</div></div></div>
+    <div class="mq"><span class="pr p1">P1</span><div class="body"><div class="t">Creatinine above range &mdash; investigate</div><div class="d">113 &micro;mol/L (ref 53&ndash;97), eGFR down to 70. First out-of-range renal marker. Review protein/creatine load with GP; consider cystatin-C confirmatory test before assuming lab noise.</div></div></div>
+    <div class="mq"><span class="pr p2">P2</span><div class="body"><div class="t">Restore omega-3 index</div><div class="d">Dropped 7.4% &rarr; 4.1%. Consistent daily Carlson's intake to rebuild toward 8%+.</div></div></div>
+    <div class="mq"><span class="pr p2">P2</span><div class="body"><div class="t">Protect kidney function</div><div class="d">eGFR trending down (88 &rarr; 71 &rarr; 70). Moderate protein load; monitor quarterly alongside creatinine.</div></div></div>
+    <div class="mq"><span class="pr p2">P2</span><div class="body"><div class="t">Hearing protection</div><div class="d">Largest modifiable dementia lever (Tier-1 adjacent). Establish baseline + protection habit.</div></div></div>
+    <div class="mq"><span class="pr p2">P2</span><div class="body"><div class="t">Refresh DEXA + VO2max</div><div class="d">DEXA and CPET both Jul 2025 &mdash; due now. Rebook both; grip retest scheduled. CAC and Galleri current.</div></div></div>
+    <div class="mq"><span class="pr p2">P2</span><div class="body"><div class="t">Colorectal screening plan</div><div class="d">Guideline start age 45 (earlier with family history). Colonoscopy is gold standard; FIT a non-invasive interim. Set a plan with GP now.</div></div></div>
+    <div class="mq"><span class="pr p2">P2</span><div class="body"><div class="t">Prostate baseline</div><div class="d">Baseline PSA at 40 for risk stratification and a future trend line; then shared-decision cadence.</div></div></div>
+    <div class="mq"><span class="pr p3">P3</span><div class="body"><div class="t">Annual skin check</div><div class="d">Full-body dermatology exam for melanoma / skin cancer.</div></div></div>
+    <div class="mq"><span class="pr p3">P3</span><div class="body"><div class="t">Review cancer-screening strategy</div><div class="d">NHS-Galleri RCT (2026) missed its primary endpoint though cut Stage IV &gt;20%. Keep organ-specific screening as backbone; Galleri as adjunct.</div></div></div>
+    <div class="mq"><span class="pr p3">P3</span><div class="body"><div class="t">Psyllium ramp</div><div class="d">Build to 10g/day split doses for LDL + glycemic support.</div></div></div>
+    <div class="mq"><span class="pr p3">P3</span><div class="body"><div class="t">VO2max interval refinement</div><div class="d">Raise cadence; capture HRR via chest strap for objective interval quality.</div></div></div>
+    <div class="mq"><span class="pr p3">P3</span><div class="body"><div class="t">Track social connection</div><div class="d">Baseline captured Jul 2026 &mdash; UCLA-3 3/9 (floor), LSNS-R 45/60. Re-score periodically to trend.</div></div></div>
+  </section>
+
+  <!-- ============ MATRIX ============ -->
+  <section id="matrix">
+    <div class="eyebrow">Leading causes mapped to markers · 5 defended · 2 watch · 1 gap</div>
+    <div class="grid g2">
+
+      <div class="th s-w">
+        <div class="head"><h4>&#10084; Atherosclerotic CVD</h4><span class="st w">WATCH</span></div>
+        <div class="mk">CAC 0 · Lp(a) low · BP 107/71 · apoB &gt;90</div>
+        <div class="info">Structural picture is excellent &mdash; zero calcium and low Lp(a) &mdash; but apoB, the causal particle count, sits above the &lt;90 target. Only open cardiac front.</div>
+        <div class="lev"><b>Lever &rarr;</b> statin decision imminent; lifestyle already maxed.</div>
+      </div>
+
+      <div class="th s-ok">
+        <div class="head"><h4>&#9210; Cancer</h4><span class="st ok">DEFENDED</span></div>
+        <div class="mk">Galleri negative · 30+ plants/wk · high fibre</div>
+        <div class="info">Multi-cancer screen clean; dietary diversity, fibre ramp, and lean metabolic profile all lower baseline risk. Screening cadence is the maintenance job.</div>
+        <div class="lev"><b>Lever &rarr;</b> keep annual screening + plant diversity.</div>
+      </div>
+
+      <div class="th s-w">
+        <div class="head"><h4>&#9673; Neurodegenerative</h4><span class="st w">WATCH</span></div>
+        <div class="mk">VO2max 70.1 · glucose stable · hearing = risk</div>
+        <div class="info">Elite fitness and stable glucose are strongly protective, but hearing is the single largest modifiable dementia lever and isn't yet addressed.</div>
+        <div class="lev"><b>Lever &rarr;</b> baseline + protect hearing; sustain VO2max.</div>
+      </div>
+
+      <div class="th s-ok">
+        <div class="head"><h4>&#9672; Metabolic dysfunction</h4><span class="st ok">DEFENDED</span></div>
+        <div class="mk">HbA1c 5.4&ndash;5.5% · lean DEXA · berberine</div>
+        <div class="info">Glucose regulation and body composition are both strong. Training volume plus berberine and diet hold this well within range.</div>
+        <div class="lev"><b>Lever &rarr;</b> maintain; watch protein&ndash;renal trade-off.</div>
+      </div>
+
+      <div class="th s-ok">
+        <div class="head"><h4>&#10727; Frailty / sarcopenia</h4><span class="st ok">DEFENDED</span></div>
+        <div class="mk">ALMI 10.1 (76th pct) · BJJ · resistance 3&times;/wk</div>
+        <div class="info">Appendicular lean mass, balance, and strength reserve are being built decades ahead of when they matter &mdash; the highest-ROI defense against late-life decline and falls.</div>
+        <div class="lev"><b>Lever &rarr;</b> protect grip + posterior chain over time.</div>
+      </div>
+
+      <div class="th s-g">
+        <div class="head"><h4>&#11041; Kidney / renal</h4><span class="st g">GAP</span></div>
+        <div class="mk">Creatinine 113 &micro;mol/L (&gt;97 ref) · eGFR 70 · high protein + creatine</div>
+        <div class="info">First out-of-range renal marker. eGFR has trended down three draws running (88 &rarr; 71 &rarr; 70). Protein and creatine load are plausible drivers, but this now needs confirmation, not just watching.</div>
+        <div class="lev"><b>Lever &rarr;</b> cystatin-C confirm; review protein/creatine with GP.</div>
+      </div>
+
+      <div class="th s-ok">
+        <div class="head"><h4>&#9680; Respiratory</h4><span class="st ok">DEFENDED</span></div>
+        <div class="mk">Non-smoker · VO2max 70.1 · CPET clean</div>
+        <div class="info">Elite cardiorespiratory capacity and no smoking history put respiratory mortality risk at the low end. Largely a function of the fitness base already built.</div>
+        <div class="lev"><b>Lever &rarr;</b> no action; byproduct of aerobic base.</div>
+      </div>
+
+      <div class="th s-ok">
+        <div class="head"><h4>&#9671; Social connection</h4><span class="st ok">DEFENDED</span></div>
+        <div class="mk">UCLA-3: 3/9 (floor) · LSNS-R: 45/60 · baseline Jul 2026</div>
+        <div class="info">Strong across professional, training-community, and friendship domains. Baseline now captured &mdash; minimal perceived loneliness and a robust network &mdash; giving a number to trend against on retest.</div>
+        <div class="lev"><b>Lever &rarr;</b> re-score UCLA-3 + LSNS-R periodically to hold the line.</div>
+      </div>
+
+    </div>
+    <p class="foot">5 defended · 2 watch · 1 open gap &mdash; kidney function is the new live front alongside apoB</p>
+  </section>
+
+  <div class="alertbar">
+    <div class="lbl"><span class="dot2"></span>NEEDS ATTENTION</div>
+    <div class="chips">
+      <div class="chip"><span class="pdot p1">P1</span><b>ApoB</b><span class="why">0.95 vs &lt;0.9 g/L target</span></div>
+      <div class="chip"><span class="pdot p1">P1</span><b>Creatinine</b><span class="why">above range, confirm</span></div>
+      <div class="chip"><span class="pdot p2">P2</span><b>DEXA + CPET</b><span class="why">due since Jul 2025</span></div>
+      <div class="chip"><span class="pdot p2">P2</span><b>Omega-3</b><span class="why">4.1% · rebuilding</span></div>
+    </div>
+    <div class="buildtag">v11 · JUL 2026 · <b class="cy">SELF-BUILT</b></div>
+  </div>
+
+</div>
+
+<script>
+  const nav=document.getElementById('nav');
+  const tabs=[...document.querySelectorAll('.tab')];
+  const secs=[...document.querySelectorAll('section')];
+  nav.addEventListener('click',e=>{
+    const b=e.target.closest('.tab'); if(!b)return;
+    tabs.forEach(t=>t.classList.toggle('on',t===b));
+    const id=b.dataset.t;
+    secs.forEach(s=>s.classList.toggle('on',s.id===id));
+  });
+</script>
+</body>
+</html>
